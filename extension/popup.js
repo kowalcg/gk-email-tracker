@@ -109,10 +109,8 @@ async function loadEmails() {
 
 // ── Helpers ──────────────────────────────────────────────────────────
 function esc(s) {
-  if (!s) return '';
-  const d = document.createElement('span');
-  d.textContent = s;
-  return d.innerHTML;
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 function fmtDate(iso) {

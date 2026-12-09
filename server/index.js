@@ -128,28 +128,55 @@ app.get('/track/:id.png', async (req, res) => {
 });
 
 // Click tracker — logs the click, then redirects to the real URL
+// Links are followed only if they were in the email when it was sent (the extension sends that
+// list at send time), so /click/ can't be used as an open redirect or to fake click alerts.
+// Emails sent before the allowlist existed (LEGACY_LINKS_BEFORE) keep plain http(s) redirects.
+const LEGACY_LINKS_BEFORE = Date.parse('2026-12-10T00:00:00Z');
+
+function httpUrl(u) {
+  try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch { return null; }
+}
+
+function cleanLinks(list) {
+  if (!Array.isArray(list)) return null;
+  return [...new Set(list.map(String).filter(u => u.length <= 2048 && httpUrl(u)))].slice(0, 200);
+}
+
+const escHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function leavingPage(res, url) {
+  res.status(200).type('html').set('Cache-Control', 'no-store').send(`<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Leaving</title></head>
+<body style="font-family:system-ui,sans-serif;max-width:560px;margin:15vh auto;padding:0 20px;color:#111">
+<h1 style="font-size:20px">This link goes to another website</h1>
+<p style="word-break:break-all;background:#f3f4f6;padding:12px;border-radius:8px">${escHtml(url)}</p>
+<p>Only continue if you trust it.</p><p><a href="${escHtml(url)}" rel="noopener noreferrer nofollow">Continue →</a></p></body></html>`);
+}
+
 app.get('/click/:id', async (req, res) => {
   const emailId = req.params.id;
-  const targetUrl = req.query.url;
+  const targetUrl = httpUrl(String(req.query.url || ''));
+  if (!targetUrl) return res.status(400).send('Invalid link');
 
-  if (!targetUrl) {
-    return res.status(400).send('Missing ?url= parameter');
-  }
+  let email;
+  try { email = await db.getEmail(emailId); } catch (err) { console.error('Error loading email for click:', err.message); }
+  if (!email) return leavingPage(res, targetUrl);
+
+  const links = Array.isArray(email.links) ? email.links.map(httpUrl) : null;
+  const created = new Date(email.created_at).getTime();
+  const allowed = links ? links.includes(targetUrl) : created < LEGACY_LINKS_BEFORE;
+  if (!allowed) return leavingPage(res, targetUrl);
 
   const ip = getClientIp(req);
   const ua = req.headers['user-agent'] || '';
-
   try {
-    const email = await db.getEmail(emailId);
-    if (email) {
-      const click = await db.recordClickReturningFirst(emailId, targetUrl, ip, ua);
-      console.log(`[CLICK] ${email.recipient} → ${targetUrl}${click.first ? ' (first)' : ''}`);
-      // Bell emails: alert on the first click of each link (not on the sender's own test clicks)
-      const sentAt = email.sent_at ? new Date(email.sent_at).getTime() : null;
-      const ownClick = email.sender_ip && email.sender_ip === ip && sentAt && Date.now() - sentAt < SELF_VIEW_GRACE_MS;
-      if (email.alert && click.first && sentAt && !ownClick) {
-        if (await notifyClick(email, targetUrl, ua)) await db.markClickAlerted(click.id);
-      }
+    const click = await db.recordClickReturningFirst(emailId, targetUrl, ip, ua);
+    console.log(`[CLICK] ${email.recipient} → ${targetUrl}${click.first ? ' (first)' : ''}`);
+    // Bell emails: alert on the first click of each link (not on the sender's own test clicks)
+    const sentAt = email.sent_at ? new Date(email.sent_at).getTime() : null;
+    const ownClick = email.sender_ip && email.sender_ip === ip && sentAt && Date.now() - sentAt < SELF_VIEW_GRACE_MS;
+    if (email.alert && click.first && sentAt && !ownClick) {
+      if (await notifyClick(email, targetUrl, ua)) await db.markClickAlerted(click.id);
     }
   } catch (err) {
     console.error('Error recording click:', err.message);
@@ -181,7 +208,7 @@ app.post('/api/emails', requireKey, async (req, res) => {
 // Mark as sent with final metadata (called by the extension when Send is pressed)
 app.patch('/api/emails/:id', requireKey, async (req, res) => {
   const { recipient, subject, sender, alert } = req.body || {};
-  const email = await db.markSent(req.params.id, { recipient, subject, sender, alert: alert === true, senderIp: getClientIp(req), remind: parseRemind(req.body) });
+  const email = await db.markSent(req.params.id, { recipient, subject, sender, alert: alert === true, senderIp: getClientIp(req), remind: parseRemind(req.body), links: cleanLinks(req.body?.links) });
   if (!email) return res.status(404).json({ error: 'Not found' });
   console.log(`[SENT] ${email.sender} -> ${email.recipient} — ${email.subject}${email.alert ? ' (alert)' : ''}${email.remind_if ? ` (remind ${email.remind_if} ${email.remind_days}d)` : ''}`);
   res.json(email);

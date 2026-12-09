@@ -80,6 +80,8 @@
       a.setAttribute('data-tg-orig', href);
       a.setAttribute('href', state.clickBase + encodeURIComponent(href));
     });
+    // The server only follows links on this list (see /click/ on the server)
+    state.links = [...body.querySelectorAll('a[data-tg-orig]')].map(a => a.getAttribute('data-tg-orig')).slice(0, 200);
   }
 
   function removeTracking(compose) {
@@ -238,7 +240,7 @@
         }
         const meta = readMeta(compose);
         const response = await chrome.runtime.sendMessage({
-          type: 'MARK_SENT', id: state.id, meta: { ...meta, alert: state.alert, ...remindMeta(state) },
+          type: 'MARK_SENT', id: state.id, meta: { ...meta, alert: state.alert, ...remindMeta(state), links: state.links || [] },
         });
         if (!response?.success) console.warn('[GK Tracker] Could not mark as sent:', response?.error);
         else console.log('[GK Tracker] Sent + tracked ->', meta.recipient);
@@ -292,7 +294,7 @@
         const recentIntent = state.scheduleIntent && Date.now() - state.scheduleIntent < SCHEDULE_INTENT_MS;
         if (recentIntent && gmailSaysScheduled()) {
           state.sending = true;
-          chrome.runtime.sendMessage({ type: 'MARK_SENT', id: state.id, meta: { ...(state.lastMeta || {}), alert: state.alert, ...remindMeta(state) } })
+          chrome.runtime.sendMessage({ type: 'MARK_SENT', id: state.id, meta: { ...(state.lastMeta || {}), alert: state.alert, ...remindMeta(state), links: state.links || [] } })
             .then(r => console.log('[GK Tracker] Scheduled + tracked ->', state.lastMeta?.recipient, r?.success))
             .catch(err => console.error('[GK Tracker] Schedule mark failed:', err));
         } else {
@@ -458,5 +460,5 @@
     .observe(document.body, { childList: true, subtree: true });
   scanForComposeWindows();
   scanForSelfViews();
-  console.log('[GK Email Tracker] Content script loaded (v1.7.0, tracking opt-in).');
+  console.log('[GK Email Tracker] Content script loaded (v1.7.1, tracking opt-in).');
 })();

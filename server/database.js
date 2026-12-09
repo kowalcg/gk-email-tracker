@@ -64,6 +64,7 @@ const SCHEMA_SQL = `
   ALTER TABLE tracked_emails ADD COLUMN IF NOT EXISTS remind_days INT;
   ALTER TABLE tracked_emails ADD COLUMN IF NOT EXISTS remind_sent_at TIMESTAMPTZ;
   ALTER TABLE tracked_emails ADD COLUMN IF NOT EXISTS replied_at TIMESTAMPTZ;
+  ALTER TABLE tracked_emails ADD COLUMN IF NOT EXISTS links JSONB;               -- links rewritten in the email (click allowlist)
   ALTER TABLE tracked_emails ADD COLUMN IF NOT EXISTS reply_checked_at TIMESTAMPTZ;
   ALTER TABLE tracked_emails ADD COLUMN IF NOT EXISTS reply_check_note TEXT;
   ALTER TABLE clicks ADD COLUMN IF NOT EXISTS alerted BOOLEAN NOT NULL DEFAULT false;
@@ -107,7 +108,7 @@ module.exports = {
   },
 
   // Called at send time: fill in final metadata and mark as sent
-  async markSent(id, { recipient, subject, sender, alert, senderIp, remind = {} }) {
+  async markSent(id, { recipient, subject, sender, alert, senderIp, remind = {}, links = null }) {
     const rows = await q(`
       UPDATE tracked_emails
          SET recipient = COALESCE(NULLIF($2, ''), recipient),
@@ -117,9 +118,11 @@ module.exports = {
              sender_ip = COALESCE($6, sender_ip),
              remind_if   = $7,
              remind_days = $8,
+             links     = COALESCE($9::jsonb, links),
              sent_at   = COALESCE(sent_at, now())
        WHERE id = $1
-       RETURNING *`, [id, recipient || '', subject || '', sender || '', !!alert, senderIp, remind.if || null, remind.days || null]);
+       RETURNING *`, [id, recipient || '', subject || '', sender || '', !!alert, senderIp, remind.if || null, remind.days || null,
+                      links ? JSON.stringify(links) : null]);
     return rows[0];
   },
 

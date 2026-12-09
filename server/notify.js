@@ -152,7 +152,7 @@ async function notifyClick(email, url, userAgent) {
   const subject = `Clicked: "${email.subject}" — ${email.recipient}`;
   const html = WRAP(`<p>Someone clicked a link in your tracked email. A click is a stronger signal than an open.</p>
     <table style="border-collapse:collapse;font-size:15px">
-      ${row('Link', `<a href="${esc(url)}">${esc(url.length > 80 ? url.slice(0, 80) + '…' : url)}</a>`)}
+      ${row('Link', /^https?:\/\//i.test(url) ? `<a href="${esc(url)}">${esc(url.length > 80 ? url.slice(0, 80) + '…' : url)}</a>` : esc(url))}
       ${row('To', esc(email.recipient))}
       ${row('Subject', esc(email.subject))}
       ${row('Clicked', esc(torontoTime(Date.now())) + ' (Toronto)')}
