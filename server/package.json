@@ -1,0 +1,16 @@
+{
+  "name": "email-tracker-server",
+  "version": "1.0.0",
+  "description": "Simple email open/click tracking server for GK Email Tracker (Greg Kowalczyk)",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.0",
+    "pg": "^8.23.1",
+    "uuid": "^10.0.0"
+  }
+}

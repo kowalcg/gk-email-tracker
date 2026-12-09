@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Runs check-replies.mjs every hour on a Mac.
+  1. Replace the four CHANGE_ME values (find node with: which node).
+  2. Copy this file to ~/Library/LaunchAgents/
+  3. Load it:   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.gk-email-tracker.replies.plist
+  4. Log:       /tmp/gk-email-tracker-replies.log
+  Stop it:      launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.gk-email-tracker.replies.plist
+  Note: the worker key sits in this file, which only your user account can read once you run
+        chmod 600 ~/Library/LaunchAgents/com.gk-email-tracker.replies.plist
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.gk-email-tracker.replies</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>CHANGE_ME_path_to_node</string>
+    <string>CHANGE_ME_path_to/check-replies.mjs</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>TRACKER_URL</key><string>CHANGE_ME_https://your-project.vercel.app</string>
+    <key>TRACKER_WORKER_KEY</key><string>CHANGE_ME_your_worker_key</string>
+    <key>PATH</key><string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin</string>
+  </dict>
+  <key>StartInterval</key><integer>3600</integer>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>/tmp/gk-email-tracker-replies.log</string>
+  <key>StandardErrorPath</key><string>/tmp/gk-email-tracker-replies.log</string>
+</dict>
+</plist>

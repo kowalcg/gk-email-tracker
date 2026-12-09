@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="header">
+    <h1>GK Email Tracker</h1>
+    <span class="badge">GK</span>
+  </div>
+
+  <!-- Server status -->
+  <div class="status-bar" id="statusBar">
+    <span class="dot" id="statusDot"></span>
+    <span id="statusText">Checking server...</span>
+  </div>
+
+  <!-- Settings -->
+  <div class="section">
+    <label class="input-label" for="serverUrl">Your tracker server</label>
+    <input type="text" id="serverUrl" placeholder="https://your-tracker.vercel.app" style="width:100%;box-sizing:border-box;margin-bottom:8px">
+    <label class="input-label" for="apiKey">API key (TRACKER_API_KEY)</label>
+    <div class="input-row">
+      <input type="password" id="apiKey" placeholder="paste your key" autocomplete="off">
+      <button id="saveUrl" class="btn-small">Save</button>
+    </div>
+    <div style="font-size:11px;opacity:.7;margin-top:6px">Setup guide: <a href="https://github.com/kowalcg/gk-email-tracker#setup" target="_blank" rel="noopener noreferrer">github.com/kowalcg/gk-email-tracker</a></div>
+  </div>
+
+  <!-- Recent emails -->
+  <div class="section">
+    <div class="section-header">
+      <span>Recent Tracked Emails</span>
+      <button id="refreshBtn" class="btn-icon" title="Refresh">&#8635;</button>
+    </div>
+    <div id="emailList" class="email-list">
+      <div class="empty">Loading...</div>
+    </div>
+  </div>
+
+  <!-- Dashboard link -->
+  <div class="footer">
+    <a href="#" id="dashLink" target="_blank">Open Dashboard &rarr;</a>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
